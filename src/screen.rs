@@ -143,7 +143,7 @@ impl<'ttf> Map<'ttf> {
 
         let surface = font
             .render(texte)
-            .blended(sdl2::pixels::Color::BLACK)
+            .blended(Color::WHITE)
             .map_err(|e| e.to_string())?;
         let texture = texture_creator
             .create_texture_from_surface(&surface)
@@ -155,7 +155,7 @@ impl<'ttf> Map<'ttf> {
         let cible = Rect::new(x, y, width, height);
 
         self.canvas.set_blend_mode(BlendMode::Blend);
-        self.canvas.set_draw_color(Color::RGBA(255, 255, 255, 128));
+        self.canvas.set_draw_color(Color::RGBA(0, 0, 0, 160));
         self.canvas.fill_rect(cible).unwrap();
 
         self.canvas.copy(&texture, None, Some(cible))?;
@@ -163,6 +163,30 @@ impl<'ttf> Map<'ttf> {
             texture.destroy();
         }
 
+        Ok(())
+    }
+
+    pub fn show_depth(&mut self, depth: f64) -> Result<(), String> {
+        let texture_creator = self.canvas.texture_creator();
+        let surface = self
+            .font
+            .render(&format!("Depth: {:.1} m", depth))
+            .blended(sdl2::pixels::Color::WHITE)
+            .map_err(|e| e.to_string())?;
+        let texture = texture_creator
+            .create_texture_from_surface(&surface)
+            .map_err(|e| e.to_string())?;
+        let TextureQuery { width, height, .. } = texture.query();
+        let banner = Rect::new(10, 10, width + 20, height + 12);
+
+        self.canvas.set_blend_mode(BlendMode::Blend);
+        self.canvas.set_draw_color(Color::RGBA(0, 0, 0, 160));
+        self.canvas.fill_rect(banner)?;
+        self.canvas
+            .copy(&texture, None, Some(Rect::new(20, 16, width, height)))?;
+        unsafe {
+            texture.destroy();
+        }
         Ok(())
     }
 

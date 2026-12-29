@@ -6,7 +6,7 @@
 // sudo apt install -y libsdl2-ttf-2.0-0 libsdl2-image-2.0-0 libsdl2-mixer-2.0-0
 // sudo apt install libdrm-dev libgbm-dev libegl1-mesa-dev
 // sudo apt install libsdl2-gfx-1.0-0
-// transfert : rsync -R map.mbtiles root@plotter.local:/root/assets
+// transfert : rsync -R -P map.mbtiles root@plotter.local:/root/assets
 // check : systemctl status plotter
 // from pi5 : ssh-copy-id root@plotter.local
 // pkill -9 plotter
@@ -28,13 +28,13 @@ const SCREEN_HIGH: u32 = 600;
 //const SCREEN_WIDTH: u32 = 1920;
 //const SCREEN_HIGH: u32 = 1080;
 const MAP_FILE: &str = "assets/map.mbtiles";
-const ZOOM: i32 = 11;
+const ZOOM: i32 = 14;
 const MN: f64 = 1852.0;
 const MINIMUM_SPEED: f64 = 1.0;
 const MIN_MAP_MOVE_M: f64 = 20.0;
 const TO_OLD_WP: f64 = 10.0;
 const TO_OLD_POSITION: f64 = 1.0;
-const FORWARD_MAP_OFFSET_RATIO: f64 = 0.30;
+const FORWARD_MAP_OFFSET_RATIO: f64 = 0.25;
 const UI_REFRESH: Duration = Duration::from_millis(200);
 
 #[derive(Clone, Default)]
@@ -42,6 +42,7 @@ struct SignalKSnapshot {
     data: signalk::SignalKData,
     position_received_at: Option<Instant>,
     waypoint_received_at: Option<Instant>,
+    depth_received_at: Option<Instant>,
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -169,6 +170,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 || rendered.night != snapshot.data.night
                 || rendered.cog != snapshot.data.cog
                 || rendered.sog != snapshot.data.sog
+                || rendered.depth != snapshot.data.depth
                 || rendered.wp_dist != snapshot.data.wp_dist
                 || rendered.wp_angle != snapshot.data.wp_angle
         });
@@ -222,6 +224,10 @@ fn main() -> Result<(), Box<dyn Error>> {
                     map.show_value(&text, 600)?;
                 }
 
+                if snapshot.depth_received_at.is_some() {
+                    map.show_depth(snapshot.data.depth)?;
+                }
+
                 if position_stale {
                     map.show_alarm("ALARM: Signal K position data is stale")?;
                 }
@@ -264,6 +270,7 @@ async fn run_signalk(sender: watch::Sender<SignalKSnapshot>) {
             match message.as_str() {
                 "position" => snapshot.position_received_at = Some(Instant::now()),
                 "wp_dist" | "wp_angle" => snapshot.waypoint_received_at = Some(Instant::now()),
+                "depth" => snapshot.depth_received_at = Some(Instant::now()),
                 _ => {}
             }
             snapshot.data = client.data.clone();

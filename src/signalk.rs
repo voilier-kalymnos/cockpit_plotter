@@ -23,16 +23,18 @@ const WP_DIST_PATH: &str = "navigation.courseRhumbline.nextPoint.distance";
 const WP_ANGLE_PATH: &str = "navigation.courseRhumbline.nextPoint.bearingTrue";
 const COG_PATH: &str = "navigation.courseOverGroundLastMinute";
 const SOG_PATH: &str = "navigation.speedOverGroundLastMinute";
+const DEPTH_PATH: &str = "environment.depth.belowSurface";
 const STATE_PATH: &str = "screen.map.state";
 const ZOOM_PATH: &str = "screen.map.zoom";
 const NIGHT_PATH: &str = "screen.map.night";
 
-const SUBSCRIBED_PATHS: [&str; 8] = [
+const SUBSCRIBED_PATHS: [&str; 9] = [
     POSITION_PATH,
     WP_DIST_PATH,
     WP_ANGLE_PATH,
     COG_PATH,
     SOG_PATH,
+    DEPTH_PATH,
     STATE_PATH,
     ZOOM_PATH,
     NIGHT_PATH,
@@ -47,6 +49,7 @@ pub struct SignalKData {
     pub longitude: f64,
     pub cog: f64,
     pub sog: f64,
+    pub depth: f64,
     pub wp_dist: f64,
     pub wp_angle: f64,
 }
@@ -267,6 +270,10 @@ impl SignalKClient {
                             Some(SOG_PATH) => {
                                 self.data.sog = val.as_f64().unwrap_or(0.0);
                                 return Ok("sog".to_string());
+                            }
+                            Some(DEPTH_PATH) => {
+                                self.data.depth = val.as_f64().unwrap_or(0.0);
+                                return Ok("depth".to_string());
                             }
                             Some(WP_DIST_PATH) => {
                                 self.data.wp_dist = val.as_f64().unwrap_or(0.0);
